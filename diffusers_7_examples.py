@@ -50,6 +50,7 @@ def device_and_dtype():
     t = torch()
     if t.cuda.is_available():
         return "cuda", t.float16
+    t.set_num_threads(1)          # على CPU: خيط واحد بيقلل الرام المستهلكة
     return "cpu", t.float32
 
 
@@ -74,7 +75,7 @@ def timed(fn, *a, **kw):
 # ---------------------------------------------------------------------------
 # 1) نص → صورة
 # ---------------------------------------------------------------------------
-def text2img(small: bool = False) -> Path:
+def text2img(small: bool = False, size: int = 512) -> Path:
     """
     نص → صورة. الأساس اللي كل حاجة تانية بتتبني عليه.
     محتاج: ~1 GB رام للموديل الصغير (CPU مقبول)، ~5 GB VRAM للموديل الكامل.
@@ -88,11 +89,27 @@ def text2img(small: bool = False) -> Path:
 
     pipe = AutoPipelineForText2Image.from_pretrained(model, torch_dtype=dtype, safety_checker=None)
     pipe = pipe.to(dev)
+    pipe.enable_attention_slicing()          # بيقلل الرام على حساب السرعة
 
     prompt = "a small coffee shop on a Cairo street at sunset, warm light, photo"
-    image, secs = timed(
-        lambda: pipe(prompt, num_inference_steps=steps, guidance_scale=0.0).images[0]
-    )
+    if dev == "cpu":
+        # على CPU الرام بتكون ضيقة: بنحسب وصف النص الأول، وبعدين نشيل الـ text encoder
+        # من الذاكرة قبل ما نبدأ الرسم. على كارت الشاشة مش محتاجين الحركة دي.
+        embeds, _ = pipe.encode_prompt(prompt, device=dev, num_images_per_prompt=1,
+                                       do_classifier_free_guidance=False)
+        pipe.text_encoder = None
+        import gc
+
+        gc.collect()
+        image, secs = timed(
+            lambda: pipe(prompt_embeds=embeds, num_inference_steps=steps, guidance_scale=0.0,
+                         height=size, width=size).images[0]
+        )
+    else:
+        image, secs = timed(
+            lambda: pipe(prompt, num_inference_steps=steps, guidance_scale=0.0,
+                         height=size, width=size).images[0]
+        )
     say(f"خلصت في {secs} ثانية")
     return save(image, "01-text2img.png")
 
@@ -325,6 +342,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="سبع أمثلة على diffusers")
     parser.add_argument("name", nargs="?", default="list", help="اسم المثال أو all أو list")
     parser.add_argument("--small", action="store_true", help="استخدم موديل صغير يشتغل على CPU")
+    parser.add_argument("--size", type=int, default=0,
+                        help="مقاس الصورة (افتراضي 512، و256 مع --small على CPU)")
     args = parser.parse_args()
 
     if args.name == "list":
@@ -351,7 +370,11 @@ def main() -> int:
         return 2
 
     fn, _ = EXAMPLES[args.name]
-    fn(small=args.small)
+    if args.name == "text2img":
+        size = args.size or (256 if (args.small and not torch().cuda.is_available()) else 512)
+        fn(small=args.small, size=size)
+    else:
+        fn(small=args.small)
     return 0
 
 

@@ -68,18 +68,26 @@ python diffusers_7_examples.py all --small   # اللي ينفع على CPU بم
     <div class="fact"><b>494 GB</b><span>مساحة فاضية</span></div>
     <div class="fact"><b>2.7 ثانية</b><span>تحميل موديل tiny-sd</span></div>
   </div>
-  <p class="note">خلاصة التجربة: المكتبة بتتركّب وتحمّل الموديل عادي، لكن التوليد نفسه بيحتاج رام أكتر من 1.9 جيجا — العملية بتتقتل (OOM) أول ما يبدأ الرسم. تفاصيل كل مثال تحت.</p>
+  <p class="note">خلاصة التجربة: المكتبة اتركّبت، والموديل الصغير حمّل في ثانيتين، والتوليد اشتغل فعلاً على <b>256×256</b> وطلع الصورة اللي تحت في المثال الأول (37.5 ثانية، 6 خطوات). على 384 و512 العملية بتتقتل (OOM) لأن الرام 1.9 جيجا من غير swap. الأمثلة من 3 لـ 7 محتاجة كارت شاشة.</p>
 </div>
 
 <!-- 1 -->
 <div class="card">
-  <h2><span class="num">1</span> نص → صورة <span class="cmd">text2img</span> <span class="badge b-half">حمّل واشتغل، التوليد OOM</span></h2>
+  <h2><span class="num">1</span> نص → صورة <span class="cmd">text2img</span> <span class="badge b-ok">اتشغّل هنا</span></h2>
   <p class="what">بتدي جملة، بيرجعلك صورة. ده الأساس اللي كل حاجة تانية مبنية عليه.</p>
-  <p class="need"><b>محتاج:</b> ~1 GB رام بالموديل الصغير <span class="cmd">segmind/tiny-sd</span> (4 خطوات، 512×512)، أو ~5 GB VRAM بموديل <span class="cmd">sd-turbo</span>.</p>
+  <p class="need"><b>محتاج:</b> ~1 GB رام بالموديل الصغير <span class="cmd">segmind/tiny-sd</span>، أو ~5 GB VRAM بموديل <span class="cmd">sd-turbo</span>.</p>
   <pre>pipe = AutoPipelineForText2Image.from_pretrained("segmind/tiny-sd")
-image = pipe("a coffee shop in Cairo at sunset", num_inference_steps=4,
-             guidance_scale=0.0).images[0]</pre>
-  <p class="note">اللي حصل هنا: الموديل اتحمّل في 2.7 ثانية، وأول ما التوليد بدأ العملية اتقتلت لأن الرام مش كفاية. نفس الكود بيشتغل على أي جهاز فيه 4 جيجا رام أو كارت شاشة.</p>
+image = pipe("a red apple on a wooden table, studio photo",
+             num_inference_steps=6, guidance_scale=0.0,
+             height=256, width=256).images[0]</pre>
+  <img class="shot" src="outputs/apple-256.png" alt="صورة مولّدة: تفاحة على ترابيزة خشب">
+  <div class="facts">
+    <div class="fact"><b>37.5 ثانية</b><span>6 خطوات، 256×256، CPU</span></div>
+    <div class="fact"><b>1647 MB</b><span>ذروة الرام</span></div>
+    <div class="fact"><b>2 ثانية</b><span>تحميل الموديل</span></div>
+    <div class="fact"><b>1 GB</b><span>حجم التنزيل</span></div>
+  </div>
+  <p class="note">دي صورة حقيقية اتولدت على الجهاز اللي فوق: موديل صغير + 256 بكسل + 6 خطوات = الشكل الأساسي باين بس مش صورة نهائية. على 384 بكسل نفس التجربة بتتقتل لعدم كفاية الرام. على كارت شاشة مع 512 بكسل و4 خطوات النتيجة بتبقى حادة، والزمن ثواني مش دقايق.</p>
 </div>
 
 <!-- 2 -->

@@ -42,7 +42,19 @@ pip install torch diffusers transformers accelerate safetensors pillow
 
 ## اللي اتشغّل فعلاً
 
-الجهاز اللي اتجرب عليه: **1 CPU، من غير كارت شاشة، 1.9 GB رام**. التفاصيل الكاملة والصور في [صفحة العرض](https://mahmoud-gala-dev.github.io/diffusers-7-examples/).
+الجهاز اللي اتجرب عليه: **1 CPU، من غير كارت شاشة، 1.9 GB رام، من غير swap**.
+
+- `text2img` اشتغل: الموديل الصغير `segmind/tiny-sd` ولّد صورة 256×256 في **37.5 ثانية** (6 خطوات) بذروة رام **1647 MB**. الصورة في `outputs/apple-256.png` وعلى [صفحة العرض](https://mahmoud-gala-dev.github.io/diffusers-7-examples/).
+- على 384 و512 بكسل نفس الكود بيتقتل (OOM) لأن الرام مش كفاية.
+- الأمثلة 2-7 محتاجة كارت شاشة (من 5 إلى 10 جيجا VRAM) ومحدش فيهم اتشغّل هنا.
+
+لو الرام عندك ضيقة، الحاجتين اللي بيفرقوا فعلاً:
+
+```python
+pipe.enable_attention_slicing()                      # يقلل الرام وقت الرسم
+embeds, _ = pipe.encode_prompt(prompt, device="cpu")  # احسب النص الأول
+pipe.text_encoder = None                              # وشيل الـ text encoder من الذاكرة
+```
 
 ## ملاحظات
 
