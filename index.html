@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>diffusers — سبع أمثلة بسيطة</title>
+<style>
+  :root{
+    --bg:#0e1116; --card:#171c24; --line:#252c38; --ink:#e8edf5; --dim:#9aa7b8;
+    --accent:#6ea8fe; --ok:#3ddc97; --warn:#f0b429; --bad:#ef6b6b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI","Tahoma",system-ui,-apple-system,sans-serif;line-height:1.75}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 64px}
+  header h1{font-size:1.7rem;margin:8px 0 4px}
+  header p{color:var(--dim);margin:0 0 16px}
+  .lead{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:24px}
+  .lead p{margin:6px 0}
+  code,pre{font-family:"Consolas","Menlo",monospace;direction:ltr;text-align:left}
+  pre{background:#0a0d12;border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+    overflow-x:auto;font-size:.86rem;line-height:1.6;margin:10px 0 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+  .card h2{font-size:1.15rem;margin:0 0 2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .num{background:var(--accent);color:#08111f;border-radius:8px;font-size:.85rem;
+    padding:1px 9px;font-weight:700}
+  .cmd{direction:ltr;font-family:Consolas,monospace;color:var(--accent);font-size:.9rem}
+  .badge{font-size:.75rem;padding:2px 10px;border-radius:999px;border:1px solid;font-weight:600}
+  .b-ok{color:var(--ok);border-color:var(--ok)}
+  .b-no{color:var(--bad);border-color:var(--bad)}
+  .b-half{color:var(--warn);border-color:var(--warn)}
+  .what{margin:8px 0 0}
+  .need{color:var(--dim);font-size:.9rem;margin:6px 0 0}
+  .need b{color:var(--ink);font-weight:600}
+  img.shot{width:100%;border-radius:10px;border:1px solid var(--line);margin-top:12px;display:block}
+  .note{font-size:.85rem;color:var(--dim);margin-top:8px}
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
+  .fact{background:#0a0d12;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .fact b{display:block;font-size:1.05rem}
+  .fact span{color:var(--dim);font-size:.8rem}
+  footer{color:var(--dim);font-size:.85rem;border-top:1px solid var(--line);padding-top:16px;margin-top:28px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>diffusers — سبع أمثلة بسيطة</h1>
+  <p>كل اللي المكتبة دي بتعمله، في سكريبت واحد: سبع دوال، تنادي أي واحدة بالاسم.</p>
+</header>
+
+<div class="lead">
+  <p><b>diffusers</b> هي مكتبة Hugging Face اللي بتشغّل موديلات توليد الصور والفيديو والصوت في بايثون.</p>
+  <pre>pip install torch diffusers transformers accelerate safetensors pillow
+
+python diffusers_7_examples.py list          # يعرض الأمثلة ومتطلبات كل واحد
+python diffusers_7_examples.py text2img      # يشغّل مثال واحد
+python diffusers_7_examples.py all --small   # اللي ينفع على CPU بموديل صغير</pre>
+  <p class="note">الكود كامل: <a href="https://github.com/mahmoud-gala-dev/diffusers-7-examples">github.com/mahmoud-gala-dev/diffusers-7-examples</a></p>
+</div>
+
+<div class="card">
+  <h2>الجهاز اللي اتجرب عليه</h2>
+  <div class="facts">
+    <div class="fact"><b>1</b><span>CPU، من غير كارت شاشة</span></div>
+    <div class="fact"><b>1.9 GB</b><span>رام (مفيش swap)</span></div>
+    <div class="fact"><b>494 GB</b><span>مساحة فاضية</span></div>
+    <div class="fact"><b>2.7 ثانية</b><span>تحميل موديل tiny-sd</span></div>
+  </div>
+  <p class="note">خلاصة التجربة: المكتبة بتتركّب وتحمّل الموديل عادي، لكن التوليد نفسه بيحتاج رام أكتر من 1.9 جيجا — العملية بتتقتل (OOM) أول ما يبدأ الرسم. تفاصيل كل مثال تحت.</p>
+</div>
+
+<!-- 1 -->
+<div class="card">
+  <h2><span class="num">1</span> نص → صورة <span class="cmd">text2img</span> <span class="badge b-half">حمّل واشتغل، التوليد OOM</span></h2>
+  <p class="what">بتدي جملة، بيرجعلك صورة. ده الأساس اللي كل حاجة تانية مبنية عليه.</p>
+  <p class="need"><b>محتاج:</b> ~1 GB رام بالموديل الصغير <span class="cmd">segmind/tiny-sd</span> (4 خطوات، 512×512)، أو ~5 GB VRAM بموديل <span class="cmd">sd-turbo</span>.</p>
+  <pre>pipe = AutoPipelineForText2Image.from_pretrained("segmind/tiny-sd")
+image = pipe("a coffee shop in Cairo at sunset", num_inference_steps=4,
+             guidance_scale=0.0).images[0]</pre>
+  <p class="note">اللي حصل هنا: الموديل اتحمّل في 2.7 ثانية، وأول ما التوليد بدأ العملية اتقتلت لأن الرام مش كفاية. نفس الكود بيشتغل على أي جهاز فيه 4 جيجا رام أو كارت شاشة.</p>
+</div>
+
+<!-- 2 -->
+<div class="card">
+  <h2><span class="num">2</span> صورة → صورة <span class="cmd">img2img</span> <span class="badge b-no">محتاج رام/كارت</span></h2>
+  <p class="what">بتدي صورة موجودة وتوصف تغيير، الموديل بيرسمها من جديد بنفس التكوين. <span class="cmd">strength</span> بيحدد قد إيه يغيّر: 0.3 لمسة خفيفة، 0.8 تغيير كبير.</p>
+  <p class="need"><b>محتاج:</b> نفس موديل النص → صورة.</p>
+  <pre>pipe = AutoPipelineForImage2Image.from_pretrained("segmind/tiny-sd")
+image = pipe("the same shop at night, neon, rain", image=init,
+             strength=0.6, num_inference_steps=4, guidance_scale=0.0).images[0]</pre>
+</div>
+
+<!-- 3 -->
+<div class="card">
+  <h2><span class="num">3</span> ترميم جزء من صورة <span class="cmd">inpaint</span> <span class="badge b-no">محتاج كارت شاشة</span></h2>
+  <p class="what">بتحدد منطقة بقناع (أبيض = غيّرها)، والموديل يرسم مكانها حاجة جديدة والباقي يفضل زي ما هو. مسح حاجة من صورة، أو تغيير جزء بس.</p>
+  <p class="need"><b>محتاج:</b> موديل inpainting متخصص <span class="cmd">stable-diffusion-v1-5/stable-diffusion-inpainting</span> — ~5 GB VRAM.</p>
+  <pre>pipe = AutoPipelineForInpainting.from_pretrained(SD15_INPAINT)
+image = pipe("a red ceramic vase", image=base, mask_image=mask,
+             num_inference_steps=20, guidance_scale=7.5).images[0]</pre>
+</div>
+
+<!-- 4 -->
+<div class="card">
+  <h2><span class="num">4</span> تحكم بالشكل <span class="cmd">controlnet</span> <span class="badge b-no">محتاج كارت شاشة</span></h2>
+  <p class="what">بدل الكلام بس، بتدي الموديل صورة حواف أو خطوط أو وضعية جسم، وهو يلتزم بشكلها. بيستخدم في التصميم والـ pose.</p>
+  <p class="need"><b>محتاج:</b> SD 1.5 + <span class="cmd">lllyasviel/sd-controlnet-canny</span> — حوالي 6 GB VRAM.</p>
+  <pre>cn = ControlNetModel.from_pretrained("lllyasviel/sd-controlnet-canny")
+pipe = AutoPipelineForText2Image.from_pretrained(SD15, controlnet=cn)
+image = pipe("a modern logo, glowing gold lines", image=edges,
+             num_inference_steps=20, guidance_scale=7.5).images[0]</pre>
+</div>
+
+<!-- 5 -->
+<div class="card">
+  <h2><span class="num">5</span> تكبير ×4 <span class="cmd">upscale</span> <span class="badge b-no">محتاج كارت شاشة</span></h2>
+  <p class="what">تكبير صورة صغيرة (128 → 512) بتفاصيل مرسومة، مش بكسل ممدود.</p>
+  <p class="need"><b>محتاج:</b> <span class="cmd">stabilityai/stable-diffusion-x4-upscaler</span> — حوالي 10 GB VRAM ورام كتير.</p>
+  <pre>pipe = StableDiffusionUpscalePipeline.from_pretrained(UPSCALER)
+image = pipe("a detailed oil painting", image=low_res,
+             num_inference_steps=20).images[0]</pre>
+</div>
+
+<!-- 6 -->
+<div class="card">
+  <h2><span class="num">6</span> فيديو قصير من نص <span class="cmd">video</span> <span class="badge b-no">محتاج كارت شاشة</span></h2>
+  <p class="what">16 فريم متحركين من جملة واحدة، بيتحفظ GIF. ده AnimateDiff: موديل SD عادي + motion adapter صغير.</p>
+  <p class="need"><b>محتاج:</b> SD 1.5 + <span class="cmd">guoyww/animatediff-motion-adapter-v1-5-2</span> — حوالي 10 GB VRAM. على CPU بطيء جدًا.</p>
+  <pre>adapter = MotionAdapter.from_pretrained(MOTION_ADAPTER)
+pipe = AnimateDiffPipeline.from_pretrained(SD15, motion_adapter=adapter)
+frames = pipe("a paper boat on a calm river", num_frames=16).frames[0]</pre>
+</div>
+
+<!-- 7 -->
+<div class="card">
+  <h2><span class="num">7</span> تركيب LoRA <span class="cmd">lora</span> <span class="badge b-no">محتاج كارت شاشة</span></h2>
+  <p class="what">ملف صغير (ميجابايتات) بيتحط على موديل كبير يغيّر أسلوبه أو يخليه أسرع. هنا LCM-LoRA بيخلي SD 1.5 يرسم في 4 خطوات بدل 25.</p>
+  <p class="need"><b>محتاج:</b> SD 1.5 + <span class="cmd">latent-consistency/lcm-lora-sdv1-5</span> — حوالي 6 GB VRAM.</p>
+  <pre>pipe.load_lora_weights("latent-consistency/lcm-lora-sdv1-5")
+pipe.fuse_lora()
+pipe.scheduler = LCMScheduler.from_config(pipe.scheduler.config)
+image = pipe(prompt, num_inference_steps=4, guidance_scale=1.0).images[0]</pre>
+</div>
+
+<footer>
+  <p>السكريبت والشرح بالكامل: <a href="https://github.com/mahmoud-gala-dev/diffusers-7-examples">mahmoud-gala-dev/diffusers-7-examples</a></p>
+  <p>diffusers إصدار 0.41.0 · torch 2.14.1+cpu · transformers 5.20.2</p>
+</footer>
+
+</div>
+</body>
+</html>
